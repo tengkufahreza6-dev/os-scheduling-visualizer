@@ -3,81 +3,229 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CPU Scheduling Visualizer</title>
+  <title>CPU Scheduling Visualizer & Interactive Simulator</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <header class="container">
-    <h1>CPU Scheduling Visualizer</h1>
-    <p>Simulasi & perbandingan metrik algoritma penjadwalan proses sistem operasi.</p>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge">OS KERNEL SIM</div>
+        <h1>CPU Scheduling Visualizer</h1>
+        <p>Simulasi eksekusi proses per milidetik, inspeksi antrean, dan analisis performa algoritma.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="sample-btn" class="btn btn-primary">
+          <span>&#9654;</span> Muat &amp; Simulasikan Contoh
+        </button>
+        <button type="button" id="reset-all-btn" class="btn btn-danger">Reset Semua</button>
+      </div>
+    </div>
   </header>
 
-  <main class="container grid-layout">
-    <!-- Panel Input Proses -->
-    <section class="card">
-      <h2>1. Input Daftar Proses</h2>
-      <form id="process-form" class="input-group">
-        <input type="text" id="pid" placeholder="ID (cth: P1)" required />
-        <input type="number" id="arrival" placeholder="Arrival Time" min="0" required />
-        <input type="number" id="burst" placeholder="Burst Time" min="1" required />
-        <button type="submit" class="btn-primary">Tambah</button>
+  <main class="container workspace-grid">
+    <!-- KOLOM KIRI: INPUT PROSES & PARAMETER -->
+    <section class="card panel-left">
+      <div class="card-header">
+        <h2>1. Antrean Job &amp; Parameter</h2>
+        <span class="counter-pill" id="process-count-badge">0 Proses</span>
+      </div>
+
+      <form id="process-form" class="process-form" autocomplete="off">
+        <div class="field-group">
+          <label for="pid">PID</label>
+          <input type="text" id="pid" placeholder="P1" maxlength="6" required />
+        </div>
+        <div class="field-group">
+          <label for="arrival">Arrival (ms)</label>
+          <input type="number" id="arrival" placeholder="0" min="0" max="999" required />
+        </div>
+        <div class="field-group">
+          <label for="burst">Burst (ms)</label>
+          <input type="number" id="burst" placeholder="4" min="1" max="999" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-add">+ Tambah</button>
       </form>
 
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Process ID</th>
-            <th>Arrival Time</th>
-            <th>Burst Time</th>
-            <th>Aksi</th>
-          </tr>
-        </thead>
-        <tbody id="process-list">
-          <!-- Diisi dinamis oleh JS -->
-        </tbody>
-      </table>
-
-      <div class="controls">
-        <select id="algorithm-select">
-          <option value="FCFS">First-Come, First-Served (FCFS)</option>
-          <option value="SJF">Shortest Job First (Non-Preemptive)</option>
-          <option value="RR">Round Robin (RR)</option>
-        </select>
-        <input type="number" id="quantum" placeholder="Quantum (RR)" min="1" value="2" disabled />
-        <button id="run-btn" class="btn-success">Jalankan Simulasi</button>
-        <button id="reset-btn" class="btn-danger">Reset</button>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>PID</th>
+              <th>Arrival</th>
+              <th>Burst</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="process-list"></tbody>
+        </table>
       </div>
+      <p class="hint-text">Klik sel <strong>Arrival</strong> atau <strong>Burst</strong> pada tabel untuk edit langsung.</p>
+
+      <div class="algo-config">
+        <div class="field-group grow">
+          <label for="algorithm-select">Algoritma Penjadwalan</label>
+          <select id="algorithm-select">
+            <option value="FCFS">First-Come, First-Served (FCFS)</option>
+            <option value="SJF">Shortest Job First (SJF - Non-Preemptive)</option>
+            <option value="SRTF">Shortest Remaining Time First (SRTF - Preemptive)</option>
+            <option value="RR">Round Robin (RR - Preemptive)</option>
+          </select>
+        </div>
+        <div class="field-group quantum-box">
+          <label for="quantum">Quantum (ms)</label>
+          <input type="number" id="quantum" min="1" max="100" value="2" disabled />
+        </div>
+      </div>
+
+      <label class="toggle-option">
+        <input type="checkbox" id="autoplay-toggle" checked />
+        <span>Otomatis jalankan animasi saat data / algoritma berubah</span>
+      </label>
     </section>
 
-    <!-- Panel Output Visualisasi -->
-    <section class="card">
-      <h2>2. Gantt Chart & Metrik</h2>
-      <div id="gantt-container" class="gantt-box">
-        <p class="placeholder-text">Tambahkan proses dan jalankan simulasi untuk melihat timeline.</p>
+    <!-- KOLOM KANAN: SIMULASI REAL-TIME & VISUALISASI -->
+    <section class="card panel-right">
+      <div class="card-header">
+        <h2>2. Eksekusi Real-Time &amp; Gantt Chart</h2>
+        <div class="header-badges">
+          <span class="event-badge" id="event-status-badge">STANDBY</span>
+          <span class="badge-mode" id="active-algo-badge">FCFS</span>
+        </div>
       </div>
 
-      <div id="metrics-summary" class="metrics-grid">
+      <!-- Kontrol Playback Interaktif -->
+      <div class="playback-bar">
+        <div class="playback-buttons">
+          <button type="button" id="play-pause-btn" class="btn btn-success">&#9654; Play</button>
+          <button type="button" id="step-btn" class="btn btn-secondary">Step +1 ms</button>
+          <button type="button" id="instant-btn" class="btn btn-secondary">Lompat Akhir</button>
+          <button type="button" id="replay-btn" class="btn btn-outline">&#8634; Ke t=0</button>
+        </div>
+        <div class="speed-control">
+          <label for="speed-select">Kecepatan:</label>
+          <select id="speed-select">
+            <option value="1000">Lambat (1s/ms)</option>
+            <option value="550" selected>Normal (0.55s/ms)</option>
+            <option value="220">Cepat (0.22s/ms)</option>
+            <option value="80">Kilat (0.08s/ms)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Progress Bar Timeline -->
+      <div class="timeline-progress-wrap">
+        <div class="timeline-progress-bar" id="timeline-progress-bar"></div>
+      </div>
+
+      <!-- Visual Pipeline: Belum Tiba -> Ready Queue -> CPU Core -->
+      <div class="pipeline-grid">
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <span>Belum Tiba (Future)</span>
+          </div>
+          <div id="future-queue-display" class="pill-container">
+            <span class="queue-empty">-</span>
+          </div>
+        </div>
+
+        <div class="pipeline-arrow">&#10132;</div>
+
+        <div class="pipeline-stage stage-ready">
+          <div class="stage-header">
+            <span>Ready Queue (Siap)</span>
+          </div>
+          <div id="ready-queue-display" class="pill-container">
+            <span class="queue-empty">Kosong</span>
+          </div>
+        </div>
+
+        <div class="pipeline-arrow">&#10132;</div>
+
+        <div class="pipeline-stage stage-cpu" id="cpu-stage-box">
+          <div class="stage-header">
+            <span>CPU Core</span>
+            <span class="clock-chip">t = <strong id="current-time-display">0</strong> ms</span>
+          </div>
+          <div class="cpu-core-active">
+            <strong id="current-cpu-display">IDLE</strong>
+            <small id="cpu-sub-info">Menunggu proses</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Area Gantt Chart -->
+      <div class="gantt-section">
+        <div class="gantt-header">
+          <span>Gantt Chart (Skala 1 Blok = Durasi Eksekusi)</span>
+          <span id="gantt-hover-info" class="hover-info">Arahkan kursor ke blok untuk detail</span>
+        </div>
+        <div id="gantt-container" class="gantt-viewport">
+          <p class="placeholder-text">Tambahkan proses atau klik "Muat &amp; Simulasikan Contoh" di kanan atas.</p>
+        </div>
+      </div>
+
+      <!-- 4 Kartu Metrik Ringkasan -->
+      <div class="metrics-grid">
         <div class="metric-item">
-          <span>Avg. Waiting Time</span>
+          <span>Avg. Waiting (WT)</span>
           <strong id="avg-wt">-</strong>
         </div>
         <div class="metric-item">
-          <span>Avg. Turnaround Time</span>
+          <span>Avg. Turnaround (TAT)</span>
           <strong id="avg-tat">-</strong>
+        </div>
+        <div class="metric-item">
+          <span>Avg. Response (RT)</span>
+          <strong id="avg-rt">-</strong>
+        </div>
+        <div class="metric-item">
+          <span>CPU Utilization</span>
+          <strong id="cpu-util">-</strong>
         </div>
       </div>
 
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>PID</th>
-            <th>Completion (CT)</th>
-            <th>Turnaround (TAT)</th>
-            <th>Waiting (WT)</th>
-          </tr>
-        </thead>
-        <tbody id="result-list"></tbody>
-      </table>
+      <!-- Tabel Hasil Per Proses -->
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>PID</th>
+              <th>Arrival</th>
+              <th>Burst</th>
+              <th>Completion (CT)</th>
+              <th>Turnaround (TAT)</th>
+              <th>Waiting (WT)</th>
+              <th>Response (RT)</th>
+            </tr>
+          </thead>
+          <tbody id="result-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BARIS BAWAH: KOMPARASI LINTAS ALGORITMA -->
+    <section class="card panel-bottom">
+      <div class="card-header">
+        <h2>3. Komparasi Objektif Seluruh Algoritma (Dataset Aktif)</h2>
+        <span class="hint-inline">Sel hijau menandakan performa paling optimal pada metrik terkait</span>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table comparison-table">
+          <thead>
+            <tr>
+              <th>Algoritma</th>
+              <th>Tipe</th>
+              <th>Avg. Waiting Time</th>
+              <th>Avg. Turnaround Time</th>
+              <th>Avg. Response Time</th>
+              <th>CPU Utilization</th>
+              <th>Context Switches</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-list"></tbody>
+        </table>
+      </div>
     </section>
   </main>
 
