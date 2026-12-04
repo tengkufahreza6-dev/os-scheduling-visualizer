@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPU Scheduling Visualizer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="container">
+    <h1>CPU Scheduling Visualizer</h1>
+    <p>Simulasi & perbandingan metrik algoritma penjadwalan proses sistem operasi.</p>
+  </header>
+
+  <main class="container grid-layout">
+    <!-- Panel Input Proses -->
+    <section class="card">
+      <h2>1. Input Daftar Proses</h2>
+      <form id="process-form" class="input-group">
+        <input type="text" id="pid" placeholder="ID (cth: P1)" required />
+        <input type="number" id="arrival" placeholder="Arrival Time" min="0" required />
+        <input type="number" id="burst" placeholder="Burst Time" min="1" required />
+        <button type="submit" class="btn-primary">Tambah</button>
+      </form>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Process ID</th>
+            <th>Arrival Time</th>
+            <th>Burst Time</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="process-list">
+          <!-- Diisi dinamis oleh JS -->
+        </tbody>
+      </table>
+
+      <div class="controls">
+        <select id="algorithm-select">
+          <option value="FCFS">First-Come, First-Served (FCFS)</option>
+          <option value="SJF">Shortest Job First (Non-Preemptive)</option>
+          <option value="RR">Round Robin (RR)</option>
+        </select>
+        <input type="number" id="quantum" placeholder="Quantum (RR)" min="1" value="2" disabled />
+        <button id="run-btn" class="btn-success">Jalankan Simulasi</button>
+        <button id="reset-btn" class="btn-danger">Reset</button>
+      </div>
+    </section>
+
+    <!-- Panel Output Visualisasi -->
+    <section class="card">
+      <h2>2. Gantt Chart & Metrik</h2>
+      <div id="gantt-container" class="gantt-box">
+        <p class="placeholder-text">Tambahkan proses dan jalankan simulasi untuk melihat timeline.</p>
+      </div>
+
+      <div id="metrics-summary" class="metrics-grid">
+        <div class="metric-item">
+          <span>Avg. Waiting Time</span>
+          <strong id="avg-wt">-</strong>
+        </div>
+        <div class="metric-item">
+          <span>Avg. Turnaround Time</span>
+          <strong id="avg-tat">-</strong>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>PID</th>
+            <th>Completion (CT)</th>
+            <th>Turnaround (TAT)</th>
+            <th>Waiting (WT)</th>
+          </tr>
+        </thead>
+        <tbody id="result-list"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
